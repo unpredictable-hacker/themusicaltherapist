@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Musical Therapist — AI Audio Studio</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#080810;--bg2:#0f0f1a;--bg3:#16162a;--bg4:#1e1e38;--bg5:#252545;
+  --accent:#7c5cfc;--accent2:#a07eff;--accent3:#fc5c8a;--accent4:#3de0a0;
+  --text:#f0eeff;--text2:#a099cc;--text3:#6460a0;--text4:#3d3a6a;
+  --card:#0e0e1c;--border:rgba(124,92,252,0.15);--border2:rgba(124,92,252,0.28);
+  --green:#3de0a0;--amber:#fcb75c;--pink:#fc5c8a;--blue:#5cb8fc;
+  --r8:8px;--r12:12px;--r16:16px;--r20:20px;--r24:24px;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;min-height:100vh;overflow-x:hidden}
+
+/* ---------- LAYOUT ---------- */
+.layout{display:flex;min-height:100vh}
+
+/* ---------- SIDEBAR ---------- */
+.sidebar{
+  width:230px;background:var(--bg2);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:200;
+  overflow-y:auto;transition:transform 0.3s
+}
+.sidebar::-webkit-scrollbar{width:0}
+.logo-wrap{padding:22px 18px 18px;border-bottom:1px solid var(--border)}
+.logo-inner{display:flex;align-items:center;gap:11px}
+.logo-icon{
+  width:38px;height:38px;border-radius:11px;
+  background:linear-gradient(135deg,var(--accent),var(--accent3));
+  display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0
+}
+.logo-name{font-size:13px;font-weight:800;letter-spacing:.01em;line-height:1.2}
+.logo-tagline{font-size:10px;color:var(--text3);letter-spacing:.1em;text-transform:uppercase;margin-top:2px}
+.nav-sec{padding:14px 12px 4px}
+.nav-sec-label{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--text4);padding:0 8px;margin-bottom:6px;font-weight:600}
+.nav-item{
+  display:flex;align-items:center;gap:10px;padding:9px 10px;
+  border-radius:var(--r8);font-size:13px;color:var(--text2);cursor:pointer;
+  transition:all .15s;margin-bottom:1px
+}
+.nav-item:hover{background:var(--bg3);color:var(--text)}
+.nav-item.active{background:rgba(124,92,252,.2);color:var(--accent2)}
+.nav-item .ni{font-size:16px;width:20px;text-align:center;flex-shrink:0}
+.sidebar-bottom{margin-top:auto;padding:12px;border-top:1px solid var(--border)}
+.mini-now{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r12);padding:12px}
+.mini-track-name{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:2px}
+.mini-artist{font-size:11px;color:var(--text3);margin-bottom:8px}
+.mini-ctrl{display:flex;align-items:center;gap:8px}
+.mini-btn{background:none;border:none;color:var(--text2);cursor:pointer;font-size:13px;padding:2px}
+.mini-play{
+  background:var(--accent);color:#fff;width:26px;height:26px;
+  border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px
+}
+.mini-prog{flex:1;height:3px;background:var(--bg4);border-radius:2px}
+.mini-prog-fill{width:42%;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent3));border-radius:2px}
+
+/* ---------- TOPBAR ---------- */
+.main{margin-left:230px;flex:1;min-height:100vh;display:flex;flex-direction:column}
+.topbar{
+  display:flex;align-items:center;gap:14px;padding:14px 28px;
+  background:rgba(8,8,16,.92);backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100
+}
+.search-wrap{
+  flex:1;max-width:360px;display:flex;align-items:center;gap:9px;
+  background:var(--bg2);border:1px solid var(--border);border-radius:var(--r12);
+  padding:9px 14px
+}
+.search-wrap input{background:none;border:none;outline:none;color:var(--text);font-size:13px;width:100%}
+.search-wrap input::placeholder{color:var(--text3)}
+.topbar-right{display:flex;align-items:center;gap:10px;margin-left:auto}
+.tbtn{
+  background:var(--bg2);border:1px solid var(--border);border-radius:var(--r8);
+  padding:7px 14px;color:var(--text2);font-size:12px;cursor:pointer;
+  display:flex;align-items:center;gap:6px;transition:all .15s
+}
+.tbtn:hover{border-color:var(--accent);color:var(--text)}
+.tbtn.primary{background:linear-gradient(135deg,var(--accent),var(--accent3));border-color:transparent;color:#fff;font-weight:700}
+.tbtn.primary:hover{opacity:.9}
+.avatar{
+  width:33px;height:33px;border-radius:50%;
+  background:linear-gradient(135deg,var(--accent2),var(--pink));
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:800;color:#fff;cursor:pointer;flex-shrink:0
+}
+
+/* ---------- CONTENT ---------- */
+.content{padding:28px;padding-bottom:100px;flex:1}
+.section{margin-bottom:36px}
+.sec-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.sec-title{font-size:16px;font-weight:800;color:var(--text)}
+.sec-link{font-size:12px;color:var(--accent2);cursor:pointer;text-decoration:none}
+.sec-link:hover{text-decoration:underline}
+
+/* ---------- HERO ---------- */
+.hero{
+  border-radius:var(--r24);
+  background:linear-gradient(135deg,#14103a 0%,#0e1a3a 45%,#1a0e3a 100%);
+  border:1px solid var(--border2);padding:36px 36px 32px;
+  margin-bottom:36px;position:relative;overflow:hidden
+}
+.hero-blob{
+  position:absolute;border-radius:50%;filter:blur(70px);opacity:.25;pointer-events:none
+}
+.hb1{width:260px;height:260px;background:var(--accent);top:-80px;right:60px}
+.hb2{width:180px;height:180px;background:var(--pink);top:0;right:0;opacity:.2}
+.hb3{width:120px;height:120px;background:var(--green);bottom:-40px;right:240px}
+.hb4{width:100px;height:100px;background:var(--blue);bottom:0;left:40px;opacity:.15}
+.hero-eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent2);font-weight:700;margin-bottom:12px}
+.hero-title{
+  font-size:40px;font-weight:900;line-height:1.05;margin-bottom:14px;
+  background:linear-gradient(115deg,#fff 0%,var(--accent2) 55%,var(--pink) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text
+}
+.hero-desc{font-size:14px;color:var(--text2);margin-bottom:28px;max-width:520px;line-height:1.75}
+.hero-cta{display:flex;gap:12px;flex-wrap:wrap}
+.hcta{
+  padding:12px 24px;border-radius:var(--r12);font-size:13px;font-weight:700;
+  cursor:pointer;border:none;display:flex;align-items:center;gap:8px;transition:all .18s
+}
+.hcta.p{background:linear-gradient(135deg,var(--accent),var(--accent3));color:#fff}
+.hcta.p:hover{opacity:.88;transform:translateY(-1px)}
+.hcta.s{background:rgba(255,255,255,.07);color:var(--text);border:1px solid rgba(255,255,255,.13)}
+.hcta.s:hover{background:rgba(255,255,255,.12)}
+.hero-stats{display:flex;gap:32px;margin-top:32px;flex-wrap:wrap}
+.hstat .hn{font-size:24px;font-weight:900;color:var(--text)}
+.hstat .hl{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;margin-top:3px}
+.hero-wave{position:absolute;bottom:0;right:0;width:280px;height:90px;opacity:.18;pointer-events:none}
+
+/* ---------- QUICK GRID ---------- */
+.quick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.qcard{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--r16);
+  padding:18px 16px;cursor:pointer;transition:all .2s;display:flex;flex-direction:column;gap:10px
+}
+.qcard:hover{border-color:var(--border2);background:var(--bg3);transform:translateY(-3px)}
+.qi{width:42px;height:42px;border-radius:var(--r12);display:flex;align-items:center;justify-content:center;font-size:20px}
+.qcard .qt{font-size:13px;font-weight:700;color:var(--text)}
+.qcard .qd{font-size:11px;color:var(--text3);line-height:1.55}
+
+/* ---------- TABS ---------- */
+.tabs{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+.tab{
+  padding:6px 16px;border-radius:20px;font-size:12px;font-weight:600;
+  cursor:pointer;border:1px solid var(--border);background:var(--bg2);
+  color:var(--text2);transition:all .15s
+}
+.tab:hover:not(.active){border-color:var(--accent);color:var(--accent2)}
+.tab.active{background:linear-gradient(135deg,var(--accent),var(--accent3));color:#fff;border-color:transparent}
+
+/* ---------- CARDS ---------- */
+.cards-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.mcard{background:var(--card);border:1px solid var(--border);border-radius:var(--r16);overflow:hidden;cursor:pointer;transition:all .2s}
+.mcard:hover{transform:translateY(-3px);border-color:var(--border2)}
+.mcard-thumb{height:110px;display:flex;align-items:center;justify-content:center;font-size:38px;position:relative}
+.mcard-badge{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.65);border-radius:6px;padding:3px 8px;font-size:10px;color:var(--text2);font-weight:600}
+.mcard-body{padding:14px}
+.mcard-title{font-size:13px;font-weight:700;margin-bottom:4px}
+.mcard-meta{font-size:11px;color:var(--text3);display:flex;align-items:center;gap:6px}
+
+/* ---------- EDITOR PREVIEW ---------- */
+.editor-wrap{background:var(--card);border:1px solid var(--border);border-radius:var(--r16);overflow:hidden}
+.ed-toolbar{
+  display:flex;align-items:center;gap:4px;padding:10px 14px;
+  border-bottom:1px solid var(--border);flex-wrap:wrap
+}
+.etool{
+  background:var(--bg3);border:1px solid var(--border);border-radius:6px;
+  padding:5px 10px;font-size:11px;color:var(--text2);cursor:pointer;transition:all .15s
+}
+.etool:hover{color:var(--text);border-color:var(--accent2)}
+.etool.active{background:rgba(124,92,252,.2);color:var(--accent2);border-color:var(--accent)}
+.ed-tracks{padding:14px 14px 8px}
+.track-row{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.track-lbl{width:80px;font-size:11px;color:var(--text3);flex-shrink:0;font-weight:600}
+.track-vis{
+  flex:1;height:38px;background:var(--bg3);border-radius:7px;
+  border:1px solid var(--border);overflow:hidden;position:relative;cursor:pointer
+}
+.track-bars{
+  position:absolute;top:0;left:0;right:0;bottom:0;
+  display:flex;align-items:center;padding:0 8px;gap:2px
+}
+.tb{border-radius:1px;flex:1}
+.track-vol{width:65px}
+.track-vol input{width:100%;accent-color:var(--accent);cursor:pointer}
+.ed-time{display:flex;align-items:center;gap:10px;padding:2px 14px 14px}
+.ed-t{font-size:11px;color:var(--text3)}
+.ed-prog{flex:1;height:5px;background:var(--bg4);border-radius:3px;cursor:pointer;position:relative}
+.ed-fill{width:31%;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent3));border-radius:3px}
+.ed-dot{width:13px;height:13px;background:#fff;border-radius:50%;position:absolute;top:-4px;left:31%;transform:translateX(-50%);box-shadow:0 0 0 3px rgba(124,92,252,.35)}
+
+/* ---------- AI TOOLS ---------- */
+.ai-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.aicard{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--r16);
+  padding:16px;cursor:pointer;transition:all .2s;display:flex;gap:14px;align-items:flex-start
+}
+.aicard:hover{border-color:var(--border2);background:var(--bg3)}
+.ai-icon{width:38px;height:38px;border-radius:var(--r8);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:17px}
+.ait{font-size:13px;font-weight:700;color:var(--text);margin-bottom:4px}
+.aid{font-size:11px;color:var(--text3);line-height:1.55}
+.ai-badge{
+  display:inline-block;background:rgba(124,92,252,.14);color:var(--accent2);
+  font-size:10px;font-weight:700;padding:2px 8px;border-radius:5px;margin-top:6px;font-family:monospace
+}
+
+/* ---------- THERAPY ---------- */
+.therapy-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.therapy-pill{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--r12);
+  padding:16px 12px;cursor:pointer;text-align:center;transition:all .2s
+}
+.therapy-pill:hover{border-color:rgba(61,224,160,.3);transform:translateY(-2px)}
+.tp-icon{font-size:24px;margin-bottom:7px}
+.tp-name{font-size:12px;font-weight:700;color:var(--text);margin-bottom:3px}
+.tp-tag{font-size:10px;color:var(--text3)}
+
+/* ---------- EFFECTS ---------- */
+.fx-grid{display:flex;flex-wrap:wrap;gap:8px}
+.fx-chip{
+  background:var(--bg3);border:1px solid var(--border);border-radius:20px;
+  padding:6px 14px;font-size:12px;color:var(--text2);cursor:pointer;transition:all .15s
+}
+.fx-chip:hover{border-color:var(--accent);color:var(--accent2)}
+
+/* ---------- FORMATS ---------- */
+.formats{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.fmt{
+  background:var(--bg3);border:1px solid var(--border);border-radius:7px;
+  padding:5px 12px;font-size:12px;color:var(--text2);font-weight:700;font-family:monospace
+}
+
+/* ---------- OSS GRID ---------- */
+.oss-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.oss-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r12);padding:14px 16px}
+.oss-name{font-size:13px;font-weight:800;color:var(--text);margin-bottom:3px;font-family:monospace}
+.oss-role{font-size:11px;color:var(--text3)}
+
+/* ---------- PLATFORM CHIPS ---------- */
+.platform-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.plat{
+  background:var(--bg2);border:1px solid var(--border);border-radius:var(--r12);
+  padding:9px 18px;font-size:12px;color:var(--text2);display:flex;align-items:center;gap:8px;cursor:pointer
+}
+.plat:hover{border-color:var(--accent);color:var(--text)}
+
+/* ---------- CTA ---------- */
+.cta-sec{
+  background:linear-gradient(140deg,#12103c 0%,#0e1a3c 50%,#1a0e3c 100%);
+  border:1px solid var(--border2);border-radius:var(--r24);
+  padding:48px 40px;text-align:center;margin-bottom:10px;position:relative;overflow:hidden
+}
+.cta-glow{
+  position:absolute;top:-60px;left:50%;transform:translateX(-50%);
+  width:500px;height:250px;background:var(--accent);filter:blur(90px);opacity:.12;pointer-events:none
+}
+.cta-title{
+  font-size:32px;font-weight:900;margin-bottom:14px;
+  background:linear-gradient(120deg,#fff,var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text
+}
+.cta-sub{font-size:14px;color:var(--text2);margin-bottom:28px;line-height:1.7}
+.cta-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:20px}
+.cbtn{
+  padding:14px 30px;border-radius:var(--r12);font-size:14px;font-weight:800;
+  cursor:pointer;border:none;display:flex;align-items:center;gap:9px;transition:all .18s
+}
+.cbtn.p{background:linear-gradient(135deg,var(--accent),var(--accent3));color:#fff}
+.cbtn.p:hover{opacity:.88;transform:translateY(-1px)}
+.cbtn.g{background:rgba(255,255,255,.06);color:var(--text);border:1px solid rgba(255,255,255,.13)}
+.cbtn.g:hover{background:rgba(255,255,255,.1)}
+
+/* ---------- NOW PLAYING ---------- */
+.np-bar{
+  position:fixed;bottom:0;left:230px;right:0;z-index:300;
+  background:rgba(10,10,18,.97);backdrop-filter:blur(20px);
+  border-top:1px solid var(--border2);
+  display:flex;align-items:center;gap:18px;padding:10px 28px
+}
+.np-track{display:flex;align-items:center;gap:12px;min-width:220px}
+.np-art{
+  width:46px;height:46px;border-radius:var(--r12);
+  display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0
+}
+.np-trackname{font-size:13px;font-weight:700;color:var(--text);margin-bottom:2px}
+.np-artistname{font-size:11px;color:var(--text3)}
+.np-center{display:flex;flex-direction:column;align-items:center;flex:1;gap:8px;max-width:580px;margin:0 auto}
+.np-btns{display:flex;align-items:center;gap:18px}
+.np-btn{background:none;border:none;color:var(--text2);cursor:pointer;font-size:16px;padding:4px;transition:color .15s}
+.np-btn:hover{color:var(--text)}
+.np-play{
+  background:linear-gradient(135deg,var(--accent),var(--accent3));
+  color:#fff;width:42px;height:42px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:16px;
+  border:none;cursor:pointer;transition:opacity .15s
+}
+.np-play:hover{opacity:.85}
+.np-prog-row{display:flex;align-items:center;gap:10px;width:100%}
+.np-t{font-size:11px;color:var(--text3);min-width:32px}
+.np-prog{flex:1;height:5px;background:var(--bg4);border-radius:3px;cursor:pointer;position:relative}
+.np-prog-fill{width:34%;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent3));border-radius:3px}
+.np-dot{width:13px;height:13px;background:#fff;border-radius:50%;position:absolute;top:-4px;left:34%;transform:translateX(-50%);box-shadow:0 0 0 3px rgba(124,92,252,.4)}
+.np-right{display:flex;align-items:center;gap:12px;min-width:180px;justify-content:flex-end}
+.wave-vis{display:flex;align-items:center;gap:2px;height:30px}
+.wbar{width:3px;background:linear-gradient(180deg,var(--accent),var(--accent3));border-radius:2px;animation:wv 1.2s ease-in-out infinite}
+@keyframes wv{0%,100%{height:6px;opacity:.35}50%{height:26px;opacity:1}}
+.vol-row{display:flex;align-items:center;gap:8px}
+.vol-bar{width:82px;height:4px;background:var(--bg4);border-radius:2px;cursor:pointer}
+.vol-fill{width:68%;height:100%;background:var(--text3);border-radius:2px}
+
+/* ---------- MOBILE HAMBURGER ---------- */
+.hamburger{display:none;background:none;border:none;color:var(--text);font-size:22px;cursor:pointer;padding:4px}
+
+/* ---------- RESPONSIVE ---------- */
+@media(max-width:1024px){
+  .quick-grid{grid-template-columns:repeat(2,1fr)}
+  .therapy-grid{grid-template-columns:repeat(2,1fr)}
+  .oss-grid{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:768px){
+  .sidebar{transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .main{margin-left:0}
+  .np-bar{left:0}
+  .cards-grid{grid-template-columns:repeat(2,1fr)}
+  .ai-grid{grid-template-columns:1fr}
+  .hero-title{font-size:28px}
+  .hero{padding:24px}
+  .content{padding:18px;padding-bottom:100px}
+  .hamburger{display:block}
+  .topbar{padding:12px 18px}
+}
+@media(max-width:480px){
+  .cards-grid{grid-template-columns:1fr}
+  .quick-grid{grid-template-columns:1fr}
+  .therapy-grid{grid-template-columns:repeat(2,1fr)}
+  .np-right{display:none}
+  .np-track .np-art{display:none}
+}
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+<!-- ===== SIDEBAR ===== -->
+<aside class="sidebar" id="sidebar">
+  <div class="logo-wrap">
+    <div class="logo-inner">
+      <div class="logo-icon">🎵</div>
+      <div>
+        <div class="logo-name">Musical Therapist</div>
+        <div class="logo-tagline">AI Audio Studio</div>
+      </div>
+    </div>
+  </div>
+
+  <nav>
+    <div class="nav-sec">
+      <div class="nav-sec-label">Main</div>
+      <div class="nav-item active" onclick="navClick(this)"><span class="ni">🏠</span> Home</div>
+      <div class="nav-item" onclick="navClick(this)"><span class="ni">🎵</span> My Library</div>
+      <div class="nav-item" onclick="navClick(this)"><span class="ni">🎙️</span> Record</div>
+      <div class="nav-item" onclick="navClick(this)"><span class="ni">✂️</span> Audio Editor</div>
+    </div>
+    <div class="nav-sec">
+      <div class="nav-sec-label">AI Tools</div>
+      <div class="nav-item" onclick="navClick(this)"><span class="ni">🤖</span> AI Enhance</div>
+      <div class="nav-item" onclick="navClick(this)"><span class="ni">🎛️</span> Stem Splitter</div>
+      <div class="nav-item" onclick="navClick(this)"><span class="ni">🎤</span> Voice Studio</div>
+      <div class="nav-item" onclick="navClick(this)"><span class="ni">🎹</span> Beat Maker</div>
+      <div class="nav-item" onclick="navClick(this)"><span class="ni">🎼</span> MIDI Editor</div>
+    </div>
+    <div class="nav-sec">
+      <div class="nav-sec-label">Wellness</div>
+      <div class="nav-item" onclick="navClick(this)"><span class="ni">🧘</span> Therapy Mode</div>
+      <div class="nav-item" onclick="navClick(this)"><span class="ni">😴</span> Sleep Sounds</div>
+      <div class="nav-item" onclick="navClick(this)"><span class="ni">🌿</span> Nature Mixes</div>
+      <div class="nav-item" onclick="navClick(this)"><span class="ni">🧠</span> Binaural</div>
+    </div>
+    <div class="nav-sec">
+      <div class="nav-sec-label">Discover</div>
+      <div class="nav-item" onclick="navClick(this)"><span class="ni">🌐</span> Free Music</div>
+      <div class="nav-item" onclick="navClick(this)"><span class="ni">📁</span> Import</div>
+      <div class="nav-item" onclick="navClick(this)"><span class="ni">🔌</span> Plugins (VST)</div>
+      <div class="nav-item" onclick="navClick(this)"><span class="ni">⚙️</span> Settings</div>
+    </div>
+  </nav>
+
+  <div class="sidebar-bottom">
+    <div class="mini-now">
+      <div class="mini-track-name">Midnight Lo-Fi Chill</div>
+      <div class="mini-artist">Free Music Archive · CC0</div>
+      <div class="mini-ctrl">
+        <button class="mini-btn">⏮</button>
+        <div class="mini-play mini-btn" id="miniPlayBtn" onclick="togglePlay()">▶</div>
+        <button class="mini-btn">⏭</button>
+        <div class="mini-prog"><div class="mini-prog-fill"></div></div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- ===== MAIN ===== -->
+<main class="main">
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <button class="hamburger" onclick="toggleSidebar()">☰</button>
+    <div class="search-wrap">
+      <span style="color:var(--text3);font-size:15px">🔍</span>
+      <input type="text" placeholder="Search tracks, tools, projects…">
+    </div>
+    <div class="topbar-right">
+      <button class="tbtn">🔔</button>
+      <button class="tbtn">⬆ Import</button>
+      <button class="tbtn primary">+ New Project</button>
+      <div class="avatar">U</div>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <!-- ===== HERO ===== -->
+    <div class="hero">
+      <div class="hero-blob hb1"></div>
+      <div class="hero-blob hb2"></div>
+      <div class="hero-blob hb3"></div>
+      <div class="hero-blob hb4"></div>
+      <div class="hero-eyebrow">✦ Open-Source · AI-Powered · Cross-Platform</div>
+      <h1 class="hero-title">Edit. Create. Heal.<br>Experience Music.</h1>
+      <p class="hero-desc">A professional audio workstation with 50+ AI tools — vocal isolation, stem splitting, noise removal, mastering, therapy sounds, and a full music player. Free. Open source. Runs everywhere.</p>
+      <div class="hero-cta">
+        <button class="hcta p">▶ Start Editing</button>
+        <button class="hcta s">🎙️ Record Now</button>
+        <button class="hcta s">🧘 Therapy Mode</button>
+        <button class="hcta s" onclick="window.open('https://github.com','_blank')">🐙 GitHub</button>
+      </div>
+      <div class="hero-stats">
+        <div class="hstat"><div class="hn">50+</div><div class="hl">AI Tools</div></div>
+        <div class="hstat"><div class="hn">8</div><div class="hl">Audio Formats</div></div>
+        <div class="hstat"><div class="hn">6</div><div class="hl">Platforms</div></div>
+        <div class="hstat"><div class="hn">MIT</div><div class="hl">License</div></div>
+        <div class="hstat"><div class="hn">∞</div><div class="hl">Free</div></div>
+      </div>
+      <svg class="hero-wave" viewBox="0 0 280 90" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="wg" x1="0" x2="1"><stop offset="0%" stop-color="#7c5cfc"/><stop offset="100%" stop-color="#fc5c8a"/></linearGradient></defs>
+        <polyline points="0,45 10,22 20,60 30,16 40,54 50,28 60,50 70,12 80,55 90,32 100,58 110,22 120,50 130,16 140,54 150,34 160,58 170,22 180,50 190,36 200,58 210,26 220,54 230,30 240,50 250,22 260,50 270,35 280,45" fill="none" stroke="url(#wg)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+
+    <!-- ===== QUICK ACTIONS ===== -->
+    <section class="section">
+      <div class="sec-header">
+        <div class="sec-title">Quick Actions</div>
+      </div>
+      <div class="quick-grid">
+        <div class="qcard">
+          <div class="qi" style="background:rgba(124,92,252,.15)">✂️</div>
+          <div class="qt">Audio Editor</div>
+          <div class="qd">Trim, cut, merge, pitch shift, time stretch — unlimited undo/redo</div>
+        </div>
+        <div class="qcard">
+          <div class="qi" style="background:rgba(61,224,160,.15)">🎛️</div>
+          <div class="qt">Stem Splitter</div>
+          <div class="qd">Separate vocals, drums, bass, guitar & more with Demucs AI</div>
+        </div>
+        <div class="qcard">
+          <div class="qi" style="background:rgba(252,92,138,.15)">🎤</div>
+          <div class="qt">Voice Studio</div>
+          <div class="qd">Record, auto-tune, pitch correct & clone your voice</div>
+        </div>
+        <div class="qcard">
+          <div class="qi" style="background:rgba(252,183,92,.15)">🎹</div>
+          <div class="qt">Beat Maker</div>
+          <div class="qd">808s, drum machine, piano roll, MIDI, sequencer & FX rack</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== MULTI-TRACK EDITOR ===== -->
+    <section class="section">
+      <div class="sec-header">
+        <div class="sec-title">🎚️ Multi-Track Editor</div>
+        <a class="sec-link">Open Full Editor →</a>
+      </div>
+      <div class="editor-wrap">
+        <div class="ed-toolbar">
+          <button class="etool active" onclick="toolClick(this)">Select</button>
+          <button class="etool" onclick="toolClick(this)">Trim ✂️</button>
+          <button class="etool" onclick="toolClick(this)">Split</button>
+          <button class="etool" onclick="toolClick(this)">Fade</button>
+          <button class="etool" onclick="toolClick(this)">Pitch ↕</button>
+          <button class="etool" onclick="toolClick(this)">Time Stretch</button>
+          <button class="etool" onclick="toolClick(this)">Reverse</button>
+          <button class="etool" onclick="toolClick(this)">Normalize</button>
+          <button class="etool" onclick="toolClick(this)">Noise AI ✨</button>
+          <button class="etool" onclick="toolClick(this)">Eq</button>
+          <button class="etool" onclick="toolClick(this)">Undo ↩</button>
+          <button class="etool" onclick="toolClick(this)">Redo ↪</button>
+          <button class="etool" style="margin-left:auto;color:var(--green);border-color:rgba(61,224,160,.3)">⬆ Export</button>
+        </div>
+        <div class="ed-tracks">
+          <div class="track-row">
+            <div class="track-lbl">🎤 Vocals</div>
+            <div class="track-vis">
+              <div class="track-bars" id="tv"></div>
+            </div>
+            <div class="track-vol"><input type="range" min="0" max="100" value="85"></div>
+          </div>
+          <div class="track-row">
+            <div class="track-lbl">🥁 Drums</div>
+            <div class="track-vis">
+              <div class="track-bars" id="td"></div>
+            </div>
+            <div class="track-vol"><input type="range" min="0" max="100" value="70"></div>
+          </div>
+          <div class="track-row">
+            <div class="track-lbl">🎸 Bass</div>
+            <div class="track-vis">
+              <div class="track-bars" id="tb"></div>
+            </div>
+            <div class="track-vol"><input type="range" min="0" max="100" value="75"></div>
+          </div>
+          <div class="track-row">
+            <div class="track-lbl">🎹 Piano</div>
+            <div class="track-vis">
+              <div class="track-bars" id="tp2"></div>
+            </div>
+            <div class="track-vol"><input type="range" min="0" max="100" value="60"></div>
+          </div>
+          <div class="track-row">
+            <div class="track-lbl">🎸 Guitar</div>
+            <div class="track-vis">
+              <div class="track-bars" id="tg"></div>
+            </div>
+            <div class="track-vol"><input type="range" min="0" max="100" value="65"></div>
+          </div>
+        </div>
+        <div class="ed-time">
+          <span class="ed-t">0:00</span>
+          <div class="ed-prog"><div class="ed-fill"></div><div class="ed-dot"></div></div>
+          <span class="ed-t">3:42</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== AI TOOLS ===== -->
+    <section class="section">
+      <div class="sec-header">
+        <div class="sec-title">🤖 AI-Powered Tools</div>
+        <a class="sec-link">All tools →</a>
+      </div>
+      <div class="ai-grid">
+        <div class="aicard">
+          <div class="ai-icon" style="background:rgba(124,92,252,.15)">🎙️</div>
+          <div>
+            <div class="ait">Vocal Isolation</div>
+            <div class="aid">Remove instrumentals — extract crystal-clear vocals from any song using Demucs</div>
+            <span class="ai-badge">Demucs · Spleeter</span>
+          </div>
+        </div>
+        <div class="aicard">
+          <div class="ai-icon" style="background:rgba(61,224,160,.15)">🔇</div>
+          <div>
+            <div class="ait">AI Noise Removal</div>
+            <div class="aid">Remove hiss, hum, wind, echo, clicks, pops & room reverb automatically</div>
+            <span class="ai-badge">RNNoise · ONNX</span>
+          </div>
+        </div>
+        <div class="aicard">
+          <div class="ai-icon" style="background:rgba(252,183,92,.15)">⬆️</div>
+          <div>
+            <div class="ait">Hi-Fi Upscaling</div>
+            <div class="aid">Restore compressed MP3s to studio quality — stereo enhancement & AI upscaling</div>
+            <span class="ai-badge">ONNX Runtime</span>
+          </div>
+        </div>
+        <div class="aicard">
+          <div class="ai-icon" style="background:rgba(252,92,138,.15)">📝</div>
+          <div>
+            <div class="ait">Speech to Text</div>
+            <div class="aid">Transcribe audio with timestamps, detect lyrics & identify spoken language</div>
+            <span class="ai-badge">OpenAI Whisper</span>
+          </div>
+        </div>
+        <div class="aicard">
+          <div class="ai-icon" style="background:rgba(124,92,252,.15)">🎚️</div>
+          <div>
+            <div class="ait">AI Mastering</div>
+            <div class="aid">Auto EQ, loudness normalization, limiting & stereo widening in one click</div>
+            <span class="ai-badge">Essentia · Librosa</span>
+          </div>
+        </div>
+        <div class="aicard">
+          <div class="ai-icon" style="background:rgba(61,224,160,.15)">🎵</div>
+          <div>
+            <div class="ait">AI Music Generator</div>
+            <div class="aid">Generate ambient, lo-fi, meditation & mood music — fully offline, no internet needed</div>
+            <span class="ai-badge">PyTorch · TFLite</span>
+          </div>
+        </div>
+        <div class="aicard">
+          <div class="ai-icon" style="background:rgba(252,183,92,.15)">🎤</div>
+          <div>
+            <div class="ait">Auto-Tune & Pitch Fix</div>
+            <div class="aid">Correct pitch in real time, generate harmonies & backing vocals automatically</div>
+            <span class="ai-badge">Rubber Band</span>
+          </div>
+        </div>
+        <div class="aicard">
+          <div class="ai-icon" style="background:rgba(92,184,252,.15)">💿</div>
+          <div>
+            <div class="ait">Vinyl & Cassette Restore</div>
+            <div class="aid">Remove crackle, tape hiss & surface noise from old recordings with one click</div>
+            <span class="ai-badge">SoX · RNNoise</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== EFFECTS LIBRARY ===== -->
+    <section class="section">
+      <div class="sec-header">
+        <div class="sec-title">🎛️ Effects Library</div>
+        <a class="sec-link">Browse all →</a>
+      </div>
+      <div class="fx-grid">
+        <div class="fx-chip">Reverb</div><div class="fx-chip">Delay</div><div class="fx-chip">Echo</div>
+        <div class="fx-chip">Chorus</div><div class="fx-chip">Flanger</div><div class="fx-chip">Phaser</div>
+        <div class="fx-chip">Compressor</div><div class="fx-chip">Limiter</div><div class="fx-chip">Gate</div>
+        <div class="fx-chip">Distortion</div><div class="fx-chip">Saturation</div><div class="fx-chip">Stereo Widener</div>
+        <div class="fx-chip">EQ</div><div class="fx-chip">Bass Boost</div><div class="fx-chip">Treble Boost</div>
+        <div class="fx-chip">Vintage</div><div class="fx-chip">Tape</div><div class="fx-chip">Vinyl</div>
+        <div class="fx-chip">Lo-Fi</div><div class="fx-chip">Hi-Fi</div><div class="fx-chip">Nightcore</div>
+        <div class="fx-chip">Slowed + Reverb</div><div class="fx-chip">8D Audio</div><div class="fx-chip">Binaural</div>
+        <div class="fx-chip">Robot Voice</div><div class="fx-chip">Deep Voice</div><div class="fx-chip">Chipmunk</div>
+      </div>
+    </section>
+
+    <!-- ===== THERAPY SECTION ===== -->
+    <section class="section">
+      <div class="sec-header">
+        <div class="sec-title">🧘 Therapy & Wellness</div>
+        <a class="sec-link">Open Therapy Mode →</a>
+      </div>
+      <div class="therapy-grid">
+        <div class="therapy-pill"><div class="tp-icon">🌧️</div><div class="tp-name">Rain</div><div class="tp-tag">Stress relief</div></div>
+        <div class="therapy-pill"><div class="tp-icon">🌊</div><div class="tp-name">Ocean Waves</div><div class="tp-tag">Deep sleep</div></div>
+        <div class="therapy-pill"><div class="tp-icon">🔥</div><div class="tp-name">Campfire</div><div class="tp-tag">Anxiety</div></div>
+        <div class="therapy-pill"><div class="tp-icon">🌲</div><div class="tp-name">Forest</div><div class="tp-tag">Focus</div></div>
+        <div class="therapy-pill"><div class="tp-icon">⬜</div><div class="tp-name">White Noise</div><div class="tp-tag">Tinnitus</div></div>
+        <div class="therapy-pill"><div class="tp-icon">🌸</div><div class="tp-name">Pink Noise</div><div class="tp-tag">Sleep</div></div>
+        <div class="therapy-pill"><div class="tp-icon">🧠</div><div class="tp-name">Binaural Beats</div><div class="tp-tag">Meditation</div></div>
+        <div class="therapy-pill"><div class="tp-icon">🎵</div><div class="tp-name">Lo-Fi Jazz</div><div class="tp-tag">Study</div></div>
+        <div class="therapy-pill"><div class="tp-icon">⛈️</div><div class="tp-name">Thunderstorm</div><div class="tp-tag">Relaxation</div></div>
+        <div class="therapy-pill"><div class="tp-icon">🐦</div><div class="tp-name">Birdsong</div><div class="tp-tag">Morning calm</div></div>
+        <div class="therapy-pill"><div class="tp-icon">🌀</div><div class="tp-name">Alpha Waves</div><div class="tp-tag">Creativity</div></div>
+        <div class="therapy-pill"><div class="tp-icon">🌙</div><div class="tp-name">Delta Waves</div><div class="tp-tag">Deep sleep</div></div>
+      </div>
+    </section>
+
+    <!-- ===== FREE MUSIC ===== -->
+    <section class="section">
+      <div class="sec-header">
+        <div class="sec-title">🌐 Free & Legal Music</div>
+        <a class="sec-link">Browse library →</a>
+      </div>
+      <div class="tabs" id="musicTabs">
+        <div class="tab active" onclick="tabClick(this,'musicTabs')">All</div>
+        <div class="tab" onclick="tabClick(this,'musicTabs')">Lo-Fi</div>
+        <div class="tab" onclick="tabClick(this,'musicTabs')">Ambient</div>
+        <div class="tab" onclick="tabClick(this,'musicTabs')">Classical</div>
+        <div class="tab" onclick="tabClick(this,'musicTabs')">Jazz</div>
+        <div class="tab" onclick="tabClick(this,'musicTabs')">EDM</div>
+        <div class="tab" onclick="tabClick(this,'musicTabs')">Meditation</div>
+        <div class="tab" onclick="tabClick(this,'musicTabs')">Nature</div>
+      </div>
+      <div class="cards-grid">
+        <div class="mcard">
+          <div class="mcard-thumb" style="background:linear-gradient(135deg,#1a1035,#4a1a6a)">🎹<span class="mcard-badge">CC0</span></div>
+          <div class="mcard-body"><div class="mcard-title">Nocturnal Reverie</div><div class="mcard-meta">🎵 Lo-Fi Piano<span>·</span>3:28</div></div>
+        </div>
+        <div class="mcard">
+          <div class="mcard-thumb" style="background:linear-gradient(135deg,#0d2a1a,#0d4a2a)">🌿<span class="mcard-badge">CC BY</span></div>
+          <div class="mcard-body"><div class="mcard-title">Forest Morning</div><div class="mcard-meta">🌲 Nature<span>·</span>5:12</div></div>
+        </div>
+        <div class="mcard">
+          <div class="mcard-thumb" style="background:linear-gradient(135deg,#1a0a2a,#3a0a4a)">🎺<span class="mcard-badge">Jamendo</span></div>
+          <div class="mcard-body"><div class="mcard-title">Blue Hour Jazz</div><div class="mcard-meta">🎷 Jazz<span>·</span>4:45</div></div>
+        </div>
+        <div class="mcard">
+          <div class="mcard-thumb" style="background:linear-gradient(135deg,#0a1a2a,#0a2a4a)">🌊<span class="mcard-badge">CC0</span></div>
+          <div class="mcard-body"><div class="mcard-title">Deep Ocean Drift</div><div class="mcard-meta">🧘 Ambient<span>·</span>8:00</div></div>
+        </div>
+        <div class="mcard">
+          <div class="mcard-thumb" style="background:linear-gradient(135deg,#2a1a0a,#4a2a0a)">🎸<span class="mcard-badge">FMA</span></div>
+          <div class="mcard-body"><div class="mcard-title">Acoustic Sunrise</div><div class="mcard-meta">🎵 Folk<span>·</span>3:55</div></div>
+        </div>
+        <div class="mcard">
+          <div class="mcard-thumb" style="background:linear-gradient(135deg,#0a2a1a,#1a4a2a)">🎻<span class="mcard-badge">Public Domain</span></div>
+          <div class="mcard-body"><div class="mcard-title">String Serenade</div><div class="mcard-meta">🎼 Classical<span>·</span>6:20</div></div>
+        </div>
+      </div>
+      <p style="margin-top:12px;font-size:11px;color:var(--text3);line-height:1.6">Sources: <span style="color:var(--text2)">Internet Archive · Jamendo · Free Music Archive · ccMixter · Pixabay · Openverse · Public Domain</span></p>
+    </section>
+
+    <!-- ===== OSS STACK ===== -->
+    <section class="section">
+      <div class="sec-header">
+        <div class="sec-title">⚙️ Open-Source Stack</div>
+      </div>
+      <div class="oss-grid">
+        <div class="oss-card"><div class="oss-name">FFmpeg</div><div class="oss-role">Audio processing & format conversion</div></div>
+        <div class="oss-card"><div class="oss-name">Demucs</div><div class="oss-role">Neural network stem separation</div></div>
+        <div class="oss-card"><div class="oss-name">RNNoise</div><div class="oss-role">Real-time AI noise suppression</div></div>
+        <div class="oss-card"><div class="oss-name">Whisper</div><div class="oss-role">Speech-to-text transcription</div></div>
+        <div class="oss-card"><div class="oss-name">JUCE</div><div class="oss-role">Cross-platform audio UI framework</div></div>
+        <div class="oss-card"><div class="oss-name">Rubber Band</div><div class="oss-role">Pitch shifting & time stretching</div></div>
+        <div class="oss-card"><div class="oss-name">WaveSurfer.js</div><div class="oss-role">Waveform rendering in browser</div></div>
+        <div class="oss-card"><div class="oss-name">Tone.js</div><div class="oss-role">Web Audio API synthesis</div></div>
+        <div class="oss-card"><div class="oss-name">ONNX Runtime</div><div class="oss-role">Cross-platform AI model inference</div></div>
+        <div class="oss-card"><div class="oss-name">Librosa</div><div class="oss-role">Audio analysis & feature extraction</div></div>
+        <div class="oss-card"><div class="oss-name">Essentia</div><div class="oss-role">Music description & MIR</div></div>
+        <div class="oss-card"><div class="oss-name">SoX</div><div class="oss-role">Audio processing & effects</div></div>
+      </div>
+      <div class="formats">
+        <div class="fmt">MP3</div><div class="fmt">WAV</div><div class="fmt">FLAC</div>
+        <div class="fmt">AAC</div><div class="fmt">OGG</div><div class="fmt">ALAC</div>
+        <div class="fmt">AIFF</div><div class="fmt">M4A</div>
+      </div>
+    </section>
+
+    <!-- ===== CTA ===== -->
+    <div class="cta-sec">
+      <div class="cta-glow"></div>
+      <div class="cta-title">Free. Open Source. Yours.</div>
+      <p class="cta-sub">MIT License. Available on every platform. Fork it, build on it, ship it.<br>Professional audio production has never been this accessible.</p>
+      <div class="cta-btns">
+        <button class="cbtn p">⬇ Download Free</button>
+        <button class="cbtn g">🐙 View on GitHub</button>
+        <button class="cbtn g">📖 Documentation</button>
+      </div>
+      <div class="platform-row" style="justify-content:center">
+        <div class="plat">🤖 Android</div>
+        <div class="plat">🍎 iOS</div>
+        <div class="plat">🪟 Windows</div>
+        <div class="plat">🍏 macOS</div>
+        <div class="plat">🐧 Linux</div>
+        <div class="plat">🌐 Web PWA</div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</main>
+</div><!-- /layout -->
+
+<!-- ===== NOW PLAYING BAR ===== -->
+<div class="np-bar">
+  <div class="np-track">
+    <div class="np-art" style="background:linear-gradient(135deg,#1a1035,#4a2a7a)">🎵</div>
+    <div>
+      <div class="np-trackname">Midnight Lo-Fi Chill</div>
+      <div class="np-artistname">Free Music Archive · CC0</div>
+    </div>
+  </div>
+  <div class="np-center">
+    <div class="np-btns">
+      <button class="np-btn" title="Shuffle">🔀</button>
+      <button class="np-btn" title="Previous">⏮</button>
+      <button class="np-play" id="mainPlay" onclick="togglePlay()">▶</button>
+      <button class="np-btn" title="Next">⏭</button>
+      <button class="np-btn" title="Repeat">🔁</button>
+    </div>
+    <div class="np-prog-row">
+      <span class="np-t">1:18</span>
+      <div class="np-prog">
+        <div class="np-prog-fill"></div>
+        <div class="np-dot"></div>
+      </div>
+      <span class="np-t" style="text-align:right">3:42</span>
+    </div>
+  </div>
+  <div class="np-right">
+    <div class="wave-vis" id="waveVis">
+      <div class="wbar" style="animation-delay:0s"></div>
+      <div class="wbar" style="animation-delay:.1s"></div>
+      <div class="wbar" style="animation-delay:.2s"></div>
+      <div class="wbar" style="animation-delay:.3s"></div>
+      <div class="wbar" style="animation-delay:.4s"></div>
+      <div class="wbar" style="animation-delay:.15s"></div>
+      <div class="wbar" style="animation-delay:.35s"></div>
+    </div>
+    <div class="vol-row">
+      <span style="font-size:14px;color:var(--text3)">🔊</span>
+      <div class="vol-bar"><div class="vol-fill"></div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Generate waveform bars
+function genBars(id, color, pattern) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const count = 22;
+  for (let i = 0; i < count; i++) {
+    const b = document.createElement('div');
+    b.className = 'tb';
+    b.style.background = color;
+    b.style.height = pattern[i % pattern.length] + '%';
+    b.style.opacity = '0.75';
+    el.appendChild(b);
+  }
+}
+genBars('tv', '#7c5cfc', [60,90,40,85,55,95,50,70,45,80,65,35,75,90,50,60,40,80,70,55,85,45]);
+genBars('td', '#fc5c8a', [100,20,100,20,100,20,100,20,100,20,100,20,100,20,100,20,100,20,100,20,100,20]);
+genBars('tb', '#3de0a0', [80,75,85,70,90,65,85,80,70,90,75,85,78,82,70,88,75,80,85,72,90,78]);
+genBars('tp2', '#fcb75c', [30,60,20,75,40,55,25,70,35,65,45,80,30,60,20,75,40,55,25,70,35,65]);
+genBars('tg', '#5cb8fc', [50,40,70,30,80,55,65,45,75,35,85,50,40,70,30,80,55,65,45,75,35,85]);
+
+// Play state
+let playing = false;
+function togglePlay() {
+  playing = !playing;
+  document.getElementById('mainPlay').textContent = playing ? '⏸' : '▶';
+  document.getElementById('miniPlayBtn').textContent = playing ? '⏸' : '▶';
+  document.querySelectorAll('.wbar').forEach(b => {
+    b.style.animationPlayState = playing ? 'running' : 'paused';
+  });
+}
+
+// Nav click
+function navClick(el) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  el.classList.add('active');
+  if (window.innerWidth <= 768) {
+    document.getElementById('sidebar').classList.remove('open');
+  }
+}
+
+// Tab click
+function tabClick(el, groupId) {
+  document.querySelectorAll('#' + groupId + ' .tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// Tool click
+function toolClick(el) {
+  document.querySelectorAll('.etool').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// Sidebar toggle for mobile
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+// Close sidebar on outside click (mobile)
+document.addEventListener('click', function(e) {
+  const sidebar = document.getElementById('sidebar');
+  if (window.innerWidth <= 768 && sidebar.classList.contains('open')) {
+    if (!sidebar.contains(e.target) && !e.target.classList.contains('hamburger')) {
+      sidebar.classList.remove('open');
+    }
+  }
+});
+
+// Stop wave animation initially
+document.querySelectorAll('.wbar').forEach(b => b.style.animationPlayState = 'paused');
+</script>
+</body>
+</html>
